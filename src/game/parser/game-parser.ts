@@ -339,13 +339,17 @@ export class GameParser {
   }
 
   /**
-   * if (condition) { ... } [else { ... }]
+   * if condition { ... } [else { ... }] 또는 if (condition) { ... }
    */
   private parseIfStmt(): IfStmt {
     const token = this.consume(TokenType.IF, 'Expected if');
-    this.consume(TokenType.LPAREN, 'Expected (');
+
+    // 괄호가 있으면 소비
+    const hasParens = this.match(TokenType.LPAREN);
     const condition = this.parseExpression();
-    this.consume(TokenType.RPAREN, 'Expected )');
+    if (hasParens) {
+      this.consume(TokenType.RPAREN, 'Expected )');
+    }
 
     const thenStmt = this.parseBlock();
 
@@ -365,13 +369,18 @@ export class GameParser {
   }
 
   /**
-   * while (condition) { ... }
+   * while condition { ... } 또는 while (condition) { ... }
    */
   private parseWhileStmt(): WhileStmt {
     const token = this.consume(TokenType.WHILE, 'Expected while');
-    this.consume(TokenType.LPAREN, 'Expected (');
+
+    // 괄호가 있으면 소비
+    const hasParens = this.match(TokenType.LPAREN);
     const condition = this.parseExpression();
-    this.consume(TokenType.RPAREN, 'Expected )');
+    if (hasParens) {
+      this.consume(TokenType.RPAREN, 'Expected )');
+    }
+
     const body = this.parseBlock();
 
     return {
@@ -446,7 +455,37 @@ export class GameParser {
    * 표현식 파싱 (최상위 레벨)
    */
   private parseExpression(): Expression {
-    return this.parseLogicalOr() as Expression;
+    return this.parseAssignment();
+  }
+
+  /**
+   * 할당식 (=, +=, -=, *=, /=, %=)
+   */
+  private parseAssignment(): Expression {
+    let left = this.parseLogicalOr();
+
+    if (this.check(TokenType.ASSIGN) ||
+        this.check(TokenType.PLUS_ASSIGN) ||
+        this.check(TokenType.MINUS_ASSIGN) ||
+        this.check(TokenType.STAR_ASSIGN) ||
+        this.check(TokenType.SLASH_ASSIGN) ||
+        this.check(TokenType.PERCENT_ASSIGN)) {
+
+      const op = this.current().value;
+      this.buffer.advance();
+      const right = this.parseAssignment();
+
+      return {
+        type: 'BinaryExpr',
+        operator: op,
+        left,
+        right,
+        line: left.line,
+        column: left.column
+      } as any;
+    }
+
+    return left as Expression;
   }
 
   /**
@@ -455,8 +494,9 @@ export class GameParser {
   private parseLogicalOr(): Expression {
     let left = this.parseLogicalAnd();
 
-    while (this.match(TokenType.OR)) {
+    while (this.check(TokenType.OR)) {
       const op = this.current().value;
+      this.buffer.advance();
       const right = this.parseLogicalAnd();
       left = {
         type: 'BinaryExpr',
@@ -465,7 +505,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;
@@ -477,8 +517,9 @@ export class GameParser {
   private parseLogicalAnd(): Expression {
     let left = this.parseEquality();
 
-    while (this.match(TokenType.AND)) {
+    while (this.check(TokenType.AND)) {
       const op = this.current().value;
+      this.buffer.advance();
       const right = this.parseEquality();
       left = {
         type: 'BinaryExpr',
@@ -487,7 +528,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;
@@ -510,7 +551,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;
@@ -534,7 +575,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;
@@ -557,7 +598,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;
@@ -581,7 +622,7 @@ export class GameParser {
         right,
         line: left.line,
         column: left.column
-      };
+      } as any;
     }
 
     return left;

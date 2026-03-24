@@ -82,10 +82,21 @@ export class GameCCodegen {
     const updateFn = this.findFunction(program, 'update');
     const drawFn = this.findFunction(program, 'draw');
 
-    // 함수 포함 처리
+    // 글로벌 변수 및 함수 처리
+    const globalVars: string[] = [];
     for (const decl of program.declarations) {
-      if ('type' in decl && decl.type === 'FunctionDecl') {
-        this.processFunctionDecl(decl as FunctionDecl);
+      if ('type' in decl) {
+        if (decl.type === 'VarDecl') {
+          const varDecl = decl as VarDecl;
+          const type = this.mapType(varDecl.typeAnnotation);
+          let varDef = `${type} ${varDecl.name}`;
+          if (varDecl.initializer) {
+            varDef += ` = ${this.genExpression(varDecl.initializer)}`;
+          }
+          globalVars.push(varDef + ';');
+        } else if (decl.type === 'FunctionDecl') {
+          this.processFunctionDecl(decl as FunctionDecl);
+        }
       }
     }
 
@@ -99,6 +110,7 @@ export class GameCCodegen {
     );
 
     const c = header + '\n' +
+              globalVars.join('\n') + '\n\n' +
               this.declarations.join('\n') + '\n\n' +
               mainFn + '\n\n' +
               this.implementations.join('\n\n');
