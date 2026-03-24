@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.o
+*.so
+*.dylib
+*.exe
+*.dll
+*.a
+.DS_Store
+.env
+.env.local
+.env.*.local
+*.log
+*.swp
+*.swo
+*~

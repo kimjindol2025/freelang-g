@@ -1,0 +1,32 @@
+{
+  "name": "freelang-g",
+  "version": "1.0.0",
+  "description": "FreeLang-G - Raylib 기반 게임 개발 언어 (FreeLang Game Edition)",
+  "main": "dist/game/index.js",
+  "bin": {
+    "nexusg": "dist/game/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "dev": "ts-node src/game/index.ts"
+  },
+  "keywords": [
+    "freelang",
+    "game",
+    "raylib",
+    "compiler",
+    "gamedev"
+  ],
+  "author": "FreeLang Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^18.15.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}

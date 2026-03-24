@@ -1,0 +1,17 @@
+@mode(game)
+
+window(800, 600, "FreeLang-G Hello World")
+
+fn update(dt: f32) {
+  // 게임 로직은 나중에
+}
+
+fn draw() {
+  clear_bg(RAYWHITE)
+  draw_text("Hello, FreeLang-G!", 50, 50, 20, DARKGRAY)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}
