@@ -1,0 +1,27 @@
+@mode(game)
+
+window(800, 600, "Sprite Loader Demo")
+
+@asset("player.png") as player_sprite
+
+let sprite_x: f32 = 400.0
+let sprite_y: f32 = 300.0
+
+fn update(dt: f32) {
+  // 나중에 이동 로직 추가
+}
+
+fn draw() {
+  clear_bg(RAYWHITE)
+  draw_sprite(player_sprite, sprite_x, sprite_y)
+  draw_text("Press Q to quit", 10, 10, 20, DARKGRAY)
+}
+
+on_key(KEY_Q) {
+  close_window()
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

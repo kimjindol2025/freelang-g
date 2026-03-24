@@ -33,7 +33,8 @@ const BUILTIN_FUNCTIONS: Record<string, string> = {
   'mouse_y': 'GetMouseY',
   'mouse_pressed': 'IsMouseButtonPressed',
   'load_sprite': 'LoadTexture',
-  'close_window': 'CloseWindow'
+  'close_window': 'CloseWindow',
+  'unload_sprite': 'UnloadTexture'
 };
 
 // Raylib 상수 매핑
@@ -82,8 +83,9 @@ export class GameCCodegen {
     const updateFn = this.findFunction(program, 'update');
     const drawFn = this.findFunction(program, 'draw');
 
-    // 글로벌 변수 및 함수 처리
+    // 글로벌 변수, 에셋, 함수 처리
     const globalVars: string[] = [];
+    const assetDecls: any[] = [];
     for (const decl of program.declarations) {
       if ('type' in decl) {
         if (decl.type === 'VarDecl') {
@@ -94,6 +96,10 @@ export class GameCCodegen {
             varDef += ` = ${this.genExpression(varDecl.initializer)}`;
           }
           globalVars.push(varDef + ';');
+        } else if (decl.type === 'AssetDecl') {
+          assetDecls.push(decl);
+          // Texture2D 선언 추가
+          globalVars.push(`Texture2D ${decl.name};`);
         } else if (decl.type === 'FunctionDecl') {
           this.processFunctionDecl(decl as FunctionDecl);
         }
@@ -107,7 +113,8 @@ export class GameCCodegen {
       windowTitle,
       !!updateFn,
       !!drawFn,
-      program
+      program,
+      assetDecls
     );
 
     const c = header + '\n' +
@@ -159,7 +166,8 @@ export class GameCCodegen {
     title: string,
     hasUpdate: boolean,
     hasDraw: boolean,
-    program: GameProgram
+    program: GameProgram,
+    assetDecls: any[] = []
   ): string {
     const updateCall = hasUpdate ? '    fl_update(GetFrameTime());\n' : '';
     const drawCall = hasDraw ?
@@ -183,14 +191,29 @@ export class GameCCodegen {
       '    // Input handling\n' + keyHandlers.join('\n') + '\n' :
       '';
 
+    // 에셋 로딩
+    const assetLoad = assetDecls.map(asset =>
+      `    ${asset.name} = LoadTexture("${asset.path}");`
+    ).join('\n');
+
+    const assetLoadCode = assetLoad ?
+      `\n    // Load assets\n${assetLoad}\n` : '';
+
+    // 에셋 언로드
+    const assetUnload = assetDecls.map(asset =>
+      `    UnloadTexture(${asset.name});`
+    ).join('\n');
+
+    const assetUnloadCode = assetUnload ?
+      `\n    // Unload assets\n${assetUnload}\n` : '';
+
     return `int main(void) {
     InitWindow(${width}, ${height}, "${title}");
-    SetTargetFPS(60);
+    SetTargetFPS(60);${assetLoadCode}
 
     while (!WindowShouldClose()) {
 ${updateCall}${inputCode}${drawCall}    }
-
-    CloseWindow();
+${assetUnloadCode}    CloseWindow();
     return 0;
 }`;
   }

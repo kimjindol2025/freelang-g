@@ -155,6 +155,12 @@ export interface GameModeDecl extends Statement {
   mode: 'game';
 }
 
+export interface AssetDecl extends Statement {
+  type: 'AssetDecl';
+  path: string;
+  name: string;
+}
+
 export interface WindowDecl extends Statement {
   type: 'WindowDecl';
   width: Expression;

@@ -74,10 +74,13 @@ export class GameParser {
     };
 
     while (!this.buffer.isAtEOF()) {
-      // @mode(game)
+      // @mode(game) 또는 @asset("file.png") as name
       if (this.check(TokenType.AT)) {
+        const atToken = this.current();
         this.buffer.advance();
-        if (this.match(TokenType.IDENT) || this.current().value === 'mode') {
+        const directive = this.consume(TokenType.IDENT, 'Expected directive name');
+
+        if (directive.value === 'mode') {
           this.consume(TokenType.LPAREN, 'Expected ( after @mode');
           const modeToken = this.consume(TokenType.IDENT, 'Expected mode name');
           this.consume(TokenType.RPAREN, 'Expected ) after mode');
@@ -87,6 +90,9 @@ export class GameParser {
             line: modeToken.line,
             column: modeToken.column
           };
+        } else if (directive.value === 'asset') {
+          const assetDecl = this.parseAssetDecl();
+          program.declarations.push(assetDecl);
         }
         continue;
       }
@@ -134,6 +140,29 @@ export class GameParser {
     }
 
     return program;
+  }
+
+  /**
+   * @asset("file.png") as name 파싱
+   */
+  private parseAssetDecl(): any {
+    const token = this.current();
+    this.consume(TokenType.LPAREN, 'Expected ( after @asset');
+    const pathToken = this.consume(TokenType.STRING, 'Expected file path');
+    const path = pathToken.value;
+    this.consume(TokenType.RPAREN, 'Expected ) after path');
+
+    this.consume(TokenType.AS, 'Expected as after path');
+    const nameToken = this.consume(TokenType.IDENT, 'Expected asset name');
+    const name = nameToken.value;
+
+    return {
+      type: 'AssetDecl',
+      path,
+      name,
+      line: token.line,
+      column: token.column
+    };
   }
 
   /**
