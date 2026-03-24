@@ -10,6 +10,7 @@
     "build": "tsc",
     "test": "jest",
     "test:coverage": "jest --coverage",
+    "test:freelang": "node tests/freelang-self-test.js",
     "dev": "ts-node src/game/index.ts"
   },
   "keywords": [
