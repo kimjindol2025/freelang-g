@@ -106,7 +106,8 @@ export class GameCCodegen {
       windowHeight,
       windowTitle,
       !!updateFn,
-      !!drawFn
+      !!drawFn,
+      program
     );
 
     const c = header + '\n' +
@@ -157,7 +158,8 @@ export class GameCCodegen {
     height: number,
     title: string,
     hasUpdate: boolean,
-    hasDraw: boolean
+    hasDraw: boolean,
+    program: GameProgram
   ): string {
     const updateCall = hasUpdate ? '    fl_update(GetFrameTime());\n' : '';
     const drawCall = hasDraw ?
@@ -166,12 +168,27 @@ export class GameCCodegen {
     EndDrawing();
 ` : '';
 
+    // on_key 핸들러 수집
+    const keyHandlers: string[] = [];
+    for (const decl of program.declarations) {
+      if ('type' in decl && decl.type === 'OnKeyHandler') {
+        const handler = decl as any;
+        const key = handler.key;
+        const body = this.genStatement(handler.body);
+        keyHandlers.push(`    if (IsKeyDown(${key})) ${body}`);
+      }
+    }
+
+    const inputCode = keyHandlers.length > 0 ?
+      '    // Input handling\n' + keyHandlers.join('\n') + '\n' :
+      '';
+
     return `int main(void) {
     InitWindow(${width}, ${height}, "${title}");
     SetTargetFPS(60);
 
     while (!WindowShouldClose()) {
-${updateCall}${drawCall}    }
+${updateCall}${inputCode}${drawCall}    }
 
     CloseWindow();
     return 0;

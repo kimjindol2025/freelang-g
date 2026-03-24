@@ -1,0 +1,38 @@
+@mode(game)
+
+window(800, 600, "Keyboard Input Demo")
+
+let player_x: f32 = 400.0
+let player_y: f32 = 300.0
+let speed: f32 = 5.0
+
+fn update(dt: f32) {
+  // 키보드 입력은 on_key에서 처리됨
+}
+
+fn draw() {
+  clear_bg(RAYWHITE)
+  draw_rect(player_x, player_y, 30.0, 30.0, BLUE)
+  draw_text("Use W/A/S/D to move", 10, 10, 20, DARKGRAY)
+}
+
+on_key(KEY_W) {
+  player_y = player_y - speed
+}
+
+on_key(KEY_A) {
+  player_x = player_x - speed
+}
+
+on_key(KEY_S) {
+  player_y = player_y + speed
+}
+
+on_key(KEY_D) {
+  player_x = player_x + speed
+}
+
+loop {
+  update(get_delta())
+  draw()
+}
