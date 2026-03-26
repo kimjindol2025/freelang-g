@@ -5,6 +5,7 @@ import { execSync } from 'child_process';
 import * as path from 'path';
 import { GameCCodegen } from './codegen/game-c-codegen';
 import { GameJSCodegen } from './codegen/game-js-codegen';
+import { GameJavaCodegen } from './codegen/game-java-codegen';
 import { Lexer, TokenBuffer } from './lexer/lexer';
 import { GameParser } from './parser/game-parser';
 
@@ -49,6 +50,34 @@ async function runGame(filePath?: string, target: string = 'native'): Promise<vo
       console.log(`✅ HTML 파일 생성: ${htmlFile}`);
       console.log(`\n🌐 웹 게임이 생성되었습니다!`);
       console.log(`브라우저에서 열기: file://${htmlFile}`);
+    } else if (target === 'android') {
+      // Java/LibGDX 생성 (Android)
+      const javaCodegen = new GameJavaCodegen();
+      const { java, gradle } = javaCodegen.generateJava(program);
+      console.log('⚙️  Java 코드 생성 완료');
+
+      // 출력 디렉토리 생성
+      const outDir = path.dirname(filePath);
+      const baseName = path.basename(filePath, '.fl');
+      const androidDir = path.join(outDir, baseName + '-android');
+      const srcDir = path.join(androidDir, 'src', 'main', 'java', 'com', 'freelang', 'game');
+
+      fs.mkdirSync(srcDir, { recursive: true });
+
+      // Java 파일 생성
+      const javaFile = path.join(srcDir, 'PongGame.java');
+      fs.writeFileSync(javaFile, java);
+      console.log(`✅ Java 파일 생성: ${javaFile}`);
+
+      // build.gradle 생성
+      const buildFile = path.join(androidDir, 'build.gradle');
+      fs.writeFileSync(buildFile, gradle!);
+      console.log(`✅ build.gradle 생성: ${buildFile}`);
+
+      console.log(`\n🤖 Android 프로젝트가 생성되었습니다!`);
+      console.log(`위치: ${androidDir}`);
+      console.log(`빌드: gradle build`);
+      console.log(`APK: gradle assembleDebug`);
     } else {
       // C/Raylib 생성 (native)
       const codegen = new GameCCodegen();
@@ -97,7 +126,7 @@ FreeLang-G 게임 개발 언어
   nexusg run <file.fl>                 C/Raylib 게임 실행 (기본)
   nexusg run --target native <file>    C/Raylib 게임 실행
   nexusg run --target web <file>       HTML5 Canvas 웹 게임 생성
-  nexusg run --target android <file>   Java/LibGDX Android 앱 생성 (준비 중)
+  nexusg run --target android <file>   Java/LibGDX Android 앱 생성
   nexusg --version                     버전
   nexusg --help                        도움말
 `);
