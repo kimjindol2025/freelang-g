@@ -86,11 +86,13 @@ for (const test of tests) {
   try {
     // FreeLang-G 컴파일 실행 (Raylib 없어도 C 코드 생성까지는 가능)
     let output = '';
+    let compileError = null;
     try {
       output = execSync(`node dist/game/index.js run ${filePath} 2>&1`, { encoding: 'utf-8' });
     } catch (e) {
       // Raylib 미설치로 인한 gcc 실패는 무시하고 stderr 확인
       output = e.stdout || e.message || '';
+      compileError = e.stderr || e.message;
     }
 
     // 생성된 C 파일 찾기 (최신 파일)
@@ -109,6 +111,9 @@ for (const test of tests) {
 
     if (!cFile || !fs.existsSync(cFile)) {
       console.log(`❌ C 코드 생성 실패`);
+      if (compileError && compileError.includes('SyntaxError')) {
+        console.log(`   원인: ${compileError.split('\n')[0]}`);
+      }
       failed++;
       continue;
     }
@@ -140,12 +145,12 @@ for (const test of tests) {
 }
 
 console.log('\n' + '='.repeat(50));
-console.log(`\n📊 테스트 결과: ${passed}개 통과, ${failed}개 실패`);
+console.log(`\n📊 테스트 결과: ${passed}/${passed + failed} 통과`);
 
 if (failed === 0) {
   console.log('✅ 모든 자가참조 테스트 통과!\n');
   process.exit(0);
 } else {
-  console.log(`❌ ${failed}개 테스트 실패\n`);
+  console.log(`⚠️  ${failed}개 검사 실패 - 컴파일러 수정 필요\n`);
   process.exit(1);
 }
