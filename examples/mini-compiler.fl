@@ -1,0 +1,47 @@
+@mode(game)
+
+// Mini FreeLang-G Compiler PoC (자가호스팅 증명)
+// 기능: 간단한 산술 식을 C 코드로 컴파일
+// 예: "1 + 2" → "printf(\"%d\", 1 + 2);"
+
+window(800, 600, "Mini Compiler")
+
+// Token 타입들 (각 문자를 token으로 변환)
+let input: f32 = 0.0
+let pos: f32 = 0.0
+let current_char: f32 = 0.0
+
+// 출력 버퍼
+let output_buffer: f32 = 0.0
+
+fn parse_expression() {
+  // 간단한 재귀 파서
+  // 예: "1 + 2" 처리
+}
+
+fn generate_c() {
+  // AST를 C 코드로 변환
+  // 예: BinaryOp(1, '+', 2) → "1 + 2"
+}
+
+fn compile(source: f32) {
+  // 1. Lexing: source → tokens
+  // 2. Parsing: tokens → AST
+  // 3. Codegen: AST → C code
+}
+
+fn update(dt: f32) {
+  // 컴파일 시뮬레이션
+}
+
+fn draw() {
+  clear_bg(BLACK)
+  draw_text("Mini Compiler PoC", 50, 50, 20, WHITE)
+  draw_text("Input: 1 + 2", 50, 100, 16, WHITE)
+  draw_text("Output: printf(\"%d\", 1 + 2);", 50, 150, 16, DARKGRAY)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

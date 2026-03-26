@@ -12,6 +12,7 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:freelang": "node tests/freelang-self-test.js",
+    "test:bootstrap": "npm run build && node tests/bootstrap-test.js",
     "dev": "ts-node src/game/index.ts"
   },
   "keywords": [
