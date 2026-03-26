@@ -50,12 +50,22 @@ gameFiles.forEach((gameFile, index) => {
       const size = fs.statSync(htmlFile).size;
       const content = fs.readFileSync(htmlFile, 'utf-8');
 
-      // Canvas 태그 확인
-      if (content.includes('<canvas')) {
-        console.log(`  ✅ 성공 (HTML 생성, ${size} bytes)`);
+      // 게임 루프 검증: Canvas + 핵심 함수 확인
+      const hasCanvas = content.includes('<canvas');
+      const hasUpdate = content.includes('fl_update');
+      const hasDraw = content.includes('fl_draw');
+      const hasAnimFrame = content.includes('requestAnimationFrame');
+
+      if (hasCanvas && hasUpdate && hasDraw && hasAnimFrame) {
+        console.log(`  ✅ 성공 (HTML 생성, ${size} bytes, 게임 루프 검증됨)`);
         passCount++;
       } else {
-        console.log(`  ⚠️  경고 (Canvas 태그 없음)`);
+        const missing = [];
+        if (!hasCanvas) missing.push('canvas');
+        if (!hasUpdate) missing.push('update');
+        if (!hasDraw) missing.push('draw');
+        if (!hasAnimFrame) missing.push('loop');
+        console.log(`  ⚠️  경고 (${missing.join(', ')} 없음)`);
         failCount++;
       }
     } else {
