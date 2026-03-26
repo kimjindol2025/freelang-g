@@ -380,7 +380,7 @@ function closeWindow() {
    */
   private genExpression(expr: Expression): string {
     if (!expr) {
-      throw new Error('genExpression: expr is undefined');
+      throw new Error('genExpression: expr is undefined (missing expression in AST)');
     }
     if ('type' in expr) {
       const type = expr.type;
@@ -390,7 +390,15 @@ function closeWindow() {
       }
 
       if (type === 'StringLiteral') {
-        return `"${(expr as StringLiteral).value}"`;
+        const str = (expr as StringLiteral).value;
+        // 문자열 이스케이프: 큰따옴표, 역슬래시, 특수문자 처리
+        const escaped = str
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '\\"')
+          .replace(/\n/g, '\\n')
+          .replace(/\t/g, '\\t')
+          .replace(/\r/g, '\\r');
+        return `"${escaped}"`;
       }
 
       if (type === 'BooleanLiteral') {
@@ -399,8 +407,13 @@ function closeWindow() {
 
       if (type === 'Identifier') {
         const ident = expr as Identifier;
+        // 색상 상수: CSS 값으로 변환
         const colorVal = RAYLIB_CONSTANTS[ident.name];
-        return colorVal ? `'${colorVal}'` : ident.name;
+        if (colorVal) {
+          return `'${colorVal}'`;  // 색상 상수 (문자열)
+        }
+        // 일반 변수 참조
+        return ident.name;
       }
 
       if (type === 'BinaryExpr') {
@@ -425,7 +438,10 @@ function closeWindow() {
           // 빌트인 함수: 제공된 변환 함수 사용
           return builtinFn(args);
         } else {
-          // 사용자 정의 함수
+          // 사용자 정의 함수 (존재하지 않으면 런타임 오류 발생)
+          if (!callee.startsWith('_')) {
+            console.warn(`⚠️ [codegen] Unknown function: ${callee} (will be called as fl_${callee})`);
+          }
           return `fl_${callee}(${args.join(', ')})`;
         }
       }

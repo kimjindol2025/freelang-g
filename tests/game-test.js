@@ -60,6 +60,8 @@ function verifyRuntime(htmlPath) {
       fillText: (...args) => canvasCalls.push(['fillText', args]),
       strokeText: (...args) => canvasCalls.push(['strokeText', args]),
       drawImage: (...args) => canvasCalls.push(['drawImage', args]),
+      moveTo: (...args) => canvasCalls.push(['moveTo', args]),
+      lineTo: (...args) => canvasCalls.push(['lineTo', args]),
     }),
     addEventListener: () => {} // Canvas 이벤트 리스너 (mouse, keyboard)
   };
@@ -81,17 +83,35 @@ function verifyRuntime(htmlPath) {
 
   try {
     vm.runInContext(jsCode, context, { timeout: 3000 });
+
+    // Canvas API 호출이 없으면 경고
+    if (canvasCalls.length === 0) {
+      return {
+        ok: false,
+        error: 'Canvas API가 호출되지 않음 (렌더링 함수 누락?)'
+      };
+    }
+
+    // 동적으로 게임 상태 추출 (모든 숫자형 변수)
+    const gameState = Object.entries(context)
+      .filter(([key, val]) => typeof val === 'number' && !key.startsWith('_'))
+      .reduce((acc, [k, v]) => ({...acc, [k]: typeof v === 'number' ? v.toFixed(1) : v}), {});
+
     return {
       ok: true,
       rafCalled,
       canvasCalls: canvasCalls.length,
-      gameState: {
-        ball_x: context.ball_x,
-        ball_y: context.ball_y,
-      }
+      gameState: Object.keys(gameState).length > 0 ? gameState : null
     };
   } catch (e) {
-    return { ok: false, error: e.message };
+    // 상세한 에러 정보 반환
+    const stack = e.stack?.split('\n').slice(0, 3).join(' | ') || '';
+    return {
+      ok: false,
+      error: e.message,
+      type: e.constructor.name,
+      details: stack
+    };
   }
 }
 
@@ -143,12 +163,24 @@ gameFiles.forEach((gameFile, index) => {
       if (runtimeResult.ok) {
         console.log(`  ✅ 성공 (정적 검증 ✓, Runtime 실행 ✓)`);
         console.log(`     HTML: ${size} bytes, Canvas API 호출: ${runtimeResult.canvasCalls}회`);
-        if (runtimeResult.gameState.ball_x !== undefined) {
-          console.log(`     게임 상태: ball_x=${runtimeResult.gameState.ball_x.toFixed(1)}`);
+
+        // 게임 상태 출력
+        if (runtimeResult.gameState && Object.keys(runtimeResult.gameState).length > 0) {
+          const stateStr = Object.entries(runtimeResult.gameState)
+            .slice(0, 3)
+            .map(([k, v]) => `${k}=${v}`)
+            .join(', ');
+          console.log(`     게임 상태: ${stateStr}${Object.keys(runtimeResult.gameState).length > 3 ? '...' : ''}`);
         }
         passCount++;
       } else {
         console.log(`  ❌ Runtime 검증 실패: ${runtimeResult.error}`);
+        if (runtimeResult.type) {
+          console.log(`     에러 타입: ${runtimeResult.type}`);
+        }
+        if (runtimeResult.details) {
+          console.log(`     세부: ${runtimeResult.details}`);
+        }
         failCount++;
       }
     } else {
