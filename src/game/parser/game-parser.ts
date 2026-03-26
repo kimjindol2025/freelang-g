@@ -110,6 +110,13 @@ export class GameParser {
         continue;
       }
 
+      // struct Token { type: string, value: string }
+      if (this.check(TokenType.STRUCT)) {
+        const structDef = this.parseStructDef();
+        program.declarations.push(structDef);
+        continue;
+      }
+
       // let x = 10;
       if (this.check(TokenType.LET) || this.check(TokenType.CONST)) {
         const varDecl = this.parseVarDecl();
@@ -218,6 +225,41 @@ export class GameParser {
       params,
       returnType,
       body,
+      line: token.line,
+      column: token.column
+    };
+  }
+
+  /**
+   * struct Name { field1: type, field2: type }
+   */
+  private parseStructDef(): any {
+    const token = this.consume(TokenType.STRUCT, 'Expected struct');
+    const nameToken = this.consume(TokenType.IDENT, 'Expected struct name');
+    const name = nameToken.value;
+
+    this.consume(TokenType.LBRACE, 'Expected {');
+
+    const fields: any[] = [];
+    while (!this.check(TokenType.RBRACE) && !this.buffer.isAtEOF()) {
+      const fieldName = this.consume(TokenType.IDENT, 'Expected field name');
+      this.consume(TokenType.COLON, 'Expected : after field name');
+      const fieldType = this.consume(TokenType.IDENT, 'Expected field type');
+
+      fields.push({
+        name: fieldName.value,
+        typeAnnotation: fieldType.value
+      });
+
+      if (!this.match(TokenType.COMMA)) break;
+    }
+
+    this.consume(TokenType.RBRACE, 'Expected }');
+
+    return {
+      type: 'StructDef',
+      name,
+      fields,
       line: token.line,
       column: token.column
     };

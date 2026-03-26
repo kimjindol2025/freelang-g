@@ -349,22 +349,33 @@ export class FreeLangLexer {
 }
 
 // ============================================================================
-// Parser (파서)
+// Parser (파서) - 재귀 하강 파서
 // ============================================================================
 
 export interface ASTNode {
   type: string;
+  [key: string]: any;
 }
 
 export interface Program extends ASTNode {
   type: 'Program';
-  statements: Statement[];
+  expression: Expression;
 }
 
-export interface Statement extends ASTNode {}
 export interface Expression extends ASTNode {}
 
-// Dummy AST for now
+export interface NumberExpr extends Expression {
+  type: 'Number';
+  value: number;
+}
+
+export interface BinaryExpr extends Expression {
+  type: 'BinaryExpr';
+  left: Expression;
+  operator: string;
+  right: Expression;
+}
+
 export class FreeLangParser {
   private tokens: Token[];
   private pos: number = 0;
@@ -380,17 +391,90 @@ export class FreeLangParser {
     return this.tokens[this.pos];
   }
 
+  private peek(offset: number = 1): Token {
+    const p = this.pos + offset;
+    if (p >= this.tokens.length) {
+      return this.tokens[this.tokens.length - 1];
+    }
+    return this.tokens[p];
+  }
+
   private advance(): void {
     if (this.pos < this.tokens.length) {
       this.pos++;
     }
   }
 
+  private parseNumber(): Expression {
+    const token = this.current();
+    const value = parseFloat(token.value);
+    this.advance();
+    return { type: 'Number', value } as NumberExpr;
+  }
+
+  private parsePrimary(): Expression {
+    // primary = NUMBER | LPAREN expression RPAREN
+    if (this.current().type === TokenType.NUMBER) {
+      return this.parseNumber();
+    }
+    if (this.current().type === TokenType.LPAREN) {
+      this.advance(); // skip (
+      const expr = this.parseExpression();
+      this.advance(); // skip )
+      return expr;
+    }
+    throw new Error(`Unexpected token: ${this.current().type}`);
+  }
+
+  private parseTerm(): Expression {
+    // term = primary ((STAR | SLASH) primary)*
+    let left = this.parsePrimary();
+
+    while (
+      this.current().type === TokenType.STAR ||
+      this.current().type === TokenType.SLASH
+    ) {
+      const op = this.current().type === TokenType.STAR ? '*' : '/';
+      this.advance();
+      const right = this.parsePrimary();
+      left = {
+        type: 'BinaryExpr',
+        left,
+        operator: op,
+        right
+      } as BinaryExpr;
+    }
+
+    return left;
+  }
+
+  private parseExpression(): Expression {
+    // expression = term ((PLUS | MINUS) term)*
+    let left = this.parseTerm();
+
+    while (
+      this.current().type === TokenType.PLUS ||
+      this.current().type === TokenType.MINUS
+    ) {
+      const op = this.current().type === TokenType.PLUS ? '+' : '-';
+      this.advance();
+      const right = this.parseTerm();
+      left = {
+        type: 'BinaryExpr',
+        left,
+        operator: op,
+        right
+      } as BinaryExpr;
+    }
+
+    return left;
+  }
+
   public parse(): Program {
-    // Stub implementation - just count statements for now
+    const expr = this.parseExpression();
     return {
       type: 'Program',
-      statements: []
+      expression: expr
     };
   }
 }
@@ -400,9 +484,39 @@ export class FreeLangParser {
 // ============================================================================
 
 export class FreeLangCodegen {
+  private genExpr(expr: Expression): string {
+    if (expr.type === 'Number') {
+      return (expr as NumberExpr).value.toString();
+    }
+    if (expr.type === 'BinaryExpr') {
+      const binExpr = expr as BinaryExpr;
+      const left = this.genExpr(binExpr.left);
+      const right = this.genExpr(binExpr.right);
+      return `${left} ${binExpr.operator} ${right}`;
+    }
+    throw new Error(`Unknown expression type: ${expr.type}`);
+  }
+
+  public generateJS(ast: Program): string {
+    // JavaScript: console.log(3 + 5 * 2);
+    const expr = this.genExpr(ast.expression);
+    return `console.log(${expr});\n`;
+  }
+
+  public generateC(ast: Program): string {
+    // C: printf("%d\\n", 3 + 5 * 2);
+    const expr = this.genExpr(ast.expression);
+    return `#include <stdio.h>
+int main() {
+  printf("%d\\n", ${expr});
+  return 0;
+}
+`;
+  }
+
   public generate(ast: Program): string {
-    // Stub implementation
-    return '// Generated code\n';
+    // Default to JavaScript
+    return this.generateJS(ast);
   }
 }
 
