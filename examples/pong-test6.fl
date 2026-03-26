@@ -1,0 +1,26 @@
+@mode(game)
+
+window(800, 600, "Pong Test")
+
+let ball_x: f32 = 400.0
+let ball_y: f32 = 300.0
+let ball_vx: f32 = 5.0
+let ball_vy: f32 = 4.0
+
+fn update(dt: f32) {
+  ball_x = ball_x + ball_vx
+  ball_y = ball_y + ball_vy
+  if ball_y < 0.0 {
+    ball_vy = ball_vy * -1.0
+  }
+}
+
+fn draw() {
+  clear_bg(BLACK)
+  draw_circle(ball_x, ball_y, 8.0, WHITE)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

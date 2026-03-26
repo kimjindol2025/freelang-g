@@ -1,0 +1,12 @@
+@mode(game)
+
+window(800, 600, "Pong Test")
+
+let ball_y: f32
+
+fn update(dt: f32) {
+  if dt > 0.0 {}
+}
+
+fn draw() {}
+loop {}

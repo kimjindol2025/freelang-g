@@ -1,0 +1,20 @@
+@mode(game)
+
+window(400, 300, "String Test")
+
+let message: string = "Hello, FreeLang!"
+let code: string = "let x = 1"
+
+fn update(dt: f32) {
+}
+
+fn draw() {
+  clear_bg(BLACK)
+  draw_text(message, 50, 50, 20, WHITE)
+  draw_text(code, 50, 100, 16, YELLOW)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

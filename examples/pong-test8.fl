@@ -1,0 +1,18 @@
+@mode(game)
+
+window(800, 600, "Pong Test")
+
+fn update(dt: f32) {
+  if dt > 0.0 {
+    // do something
+  }
+}
+
+fn draw() {
+  clear_bg(BLACK)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

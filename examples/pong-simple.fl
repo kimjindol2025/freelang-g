@@ -1,0 +1,85 @@
+@mode(game)
+
+window(800, 600, "Pong - Simple")
+
+// Ball
+let ball_x: f32 = 400.0
+let ball_y: f32 = 300.0
+let ball_vx: f32 = 5.0
+let ball_vy: f32 = 4.0
+let ball_size: f32 = 8.0
+
+// Paddles
+let pad1_y: f32 = 250.0
+let pad2_y: f32 = 250.0
+let pad_h: f32 = 100.0
+let pad_speed: f32 = 6.0
+
+fn update(dt: f32) {
+  // Update ball
+  ball_x = ball_x + ball_vx
+  ball_y = ball_y + ball_vy
+
+  // Bounce off top/bottom
+  if ball_y - ball_size < 0.0 {
+    ball_vy = ball_vy * -1.0
+  }
+  if ball_y + ball_size > 600.0 {
+    ball_vy = ball_vy * -1.0
+  }
+
+  // Reset if out of bounds
+  if ball_x < 0.0 {
+    ball_x = 400.0
+    ball_y = 300.0
+    ball_vx = 5.0
+  }
+  if ball_x > 800.0 {
+    ball_x = 400.0
+    ball_y = 300.0
+    ball_vx = -5.0
+  }
+}
+
+fn draw() {
+  clear_bg(BLACK)
+  
+  // Ball
+  draw_circle(ball_x, ball_y, ball_size, WHITE)
+  
+  // Paddles
+  draw_rect(20.0, pad1_y, 15.0, pad_h, WHITE)
+  draw_rect(765.0, pad2_y, 15.0, pad_h, WHITE)
+  
+  // Center line
+  draw_line(400.0, 0.0, 400.0, 600.0, DARKGRAY)
+}
+
+on_key(KEY_W) {
+  if pad1_y > 0.0 {
+    pad1_y = pad1_y - pad_speed
+  }
+}
+
+on_key(KEY_S) {
+  if pad1_y < 500.0 {
+    pad1_y = pad1_y + pad_speed
+  }
+}
+
+on_key(KEY_UP) {
+  if pad2_y > 0.0 {
+    pad2_y = pad2_y - pad_speed
+  }
+}
+
+on_key(KEY_DOWN) {
+  if pad2_y < 500.0 {
+    pad2_y = pad2_y + pad_speed
+  }
+}
+
+loop {
+  update(get_delta())
+  draw()
+}

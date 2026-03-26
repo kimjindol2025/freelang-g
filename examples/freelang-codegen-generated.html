@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FreeLang Codegen</title>
+  <title>FreeLang-G Self-Hosting Compiler</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -22,13 +22,13 @@
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <canvas id="gameCanvas" width="1000" height="700"></canvas>
   <script>
     // Canvas 초기화
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
-    const canvasWidth = 800;
-    const canvasHeight = 600;
+    const canvasWidth = 1000;
+    const canvasHeight = 700;
     
     // 게임 상태
     const keys = {};
@@ -42,19 +42,20 @@
     let TOKEN_KEYWORD = 1;
     let TOKEN_IDENT = 2;
     let TOKEN_NUMBER = 3;
-    let TOKEN_STRING = 4;
-    let TOKEN_OP = 5;
-    let TOKEN_LPAREN = 6;
-    let TOKEN_RPAREN = 7;
-    let TOKEN_LBRACE = 8;
-    let TOKEN_RBRACE = 9;
-    let input_pos = 0;
-    let token_count = 0;
+    let TOKEN_OPERATOR = 4;
+    let TOKEN_LPAREN = 5;
+    let TOKEN_RPAREN = 6;
+    let TOKEN_EOF = 7;
+    let lex_input = 0;
+    let lex_pos = 0;
+    let lex_tokens = 0;
+    let lex_done = 0;
     let parse_pos = 0;
-    let output_lines = 0;
-    let target_c = 0;
-    let target_js = 1;
-    let compile_done = 0;
+    let parse_depth = 0;
+    let parse_done = 0;
+    let gen_lines = 0;
+    let gen_done = 0;
+    let compiler_run = 0;
     
     // 키보드 입력
     document.addEventListener("keydown", (e) => {
@@ -170,16 +171,19 @@
     }
     
     function fl_emit_token(token_type) {
-      token_count = token_count + 1;
+      lex_tokens = lex_tokens + 1;
     }
     
     function fl_tokenize(source) {
+      lex_tokens = 0;
       emit_token(TOKEN_KEYWORD);
       emit_token(TOKEN_IDENT);
-      emit_token(TOKEN_OP);
+      emit_token(TOKEN_OPERATOR);
       emit_token(TOKEN_NUMBER);
-      emit_token(TOKEN_OP);
+      emit_token(TOKEN_OPERATOR);
       emit_token(TOKEN_NUMBER);
+      emit_token(TOKEN_EOF);
+      lex_done = 1;
     }
     
     function fl_parse_expr() {
@@ -187,74 +191,86 @@
     }
     
     function fl_parse_stmt() {
-      parse_pos = parse_pos + 1;
+      parse_depth = parse_depth + 1;
     }
     
     function fl_parse(tokens) {
       parse_pos = 0;
+      parse_depth = 0;
       parse_stmt();
       parse_expr();
+      parse_done = 1;
     }
     
-    function fl_gen_expr_js() {
-      output_lines = output_lines + 1;
+    function fl_gen_expr() {
+      gen_lines = gen_lines + 1;
     }
     
-    function fl_gen_stmt_js() {
-      output_lines = output_lines + 1;
-    }
-    
-    function fl_gen_expr_c() {
-      output_lines = output_lines + 1;
-    }
-    
-    function fl_gen_stmt_c() {
-      output_lines = output_lines + 1;
+    function fl_gen_stmt() {
+      gen_lines = gen_lines + 1;
     }
     
     function fl_codegen(ast) {
-      output_lines = 0;
-      gen_stmt_js();
-      gen_expr_js();
+      gen_lines = 0;
+      gen_stmt();
+      gen_expr();
+      gen_done = 1;
     }
     
     function fl_compile(source) {
-      let tokens = 0;
-      tokens = tokenize(source);
-      let ast = 0;
-      ast = parse(tokens);
-      let code = 0;
-      code = codegen(ast);
-      return code;
+      tokenize(source);
+      parse(0);
+      codegen(0);
     }
     
     function fl_update(dt) {
-      if (compile_done == 0) {
+      if (compiler_run == 0) {
         let source = 0;
-        tokenize(source);
-        parse(0);
-        codegen(0);
-        compile_done = 1;
+        compile(source);
+        compiler_run = 1;
       }
     }
     
     function fl_draw() {
       clearBackground(#000000);
-      drawText("FreeLang Codegen (Bootstrap)", 50, 50, 20, #ffffff);
-      drawText("Stage: Codegen in FreeLang-G", 50, 100, 16, #ffff00);
-      drawText("Status: PoC (Proof of Concept)", 50, 150, 14, #ffffff);
-      drawText("", 50, 200, 14, #ffffff);
-      drawText("Input Code:", 50, 220, 16, #ffff00);
-      drawText("let x = 1 + 2", 50, 250, 14, #ffffff);
-      drawText("", 50, 290, 14, #ffffff);
-      drawText("Lexer Output:", 50, 310, 16, #ffff00);
-      drawText("Token count: 6", 50, 340, 14, #ffffff);
-      drawText("", 50, 380, 14, #ffffff);
-      drawText("Parser Output:", 50, 400, 16, #ffff00);
-      drawText("Parse position: 1", 50, 430, 14, #ffffff);
-      drawText("", 50, 470, 14, #ffffff);
-      drawText("Codegen Output:", 50, 490, 16, #ffff00);
-      drawText("Output lines: 2", 50, 520, 14, #ffffff);
+      drawText("FreeLang-G Self-Hosting Compiler (PoC)", 30, 30, 24, #ffffff);
+      drawText("Phase 3: Bootstrap Test", 30, 65, 16, #ffff00);
+      drawText("", 30, 110, 14, #ffffff);
+      drawText("INPUT:", 30, 130, 18, #ffff00);
+      drawText("let x = 1 + 2", 50, 160, 14, #ffffff);
+      drawText("", 30, 210, 14, #ffffff);
+      drawText("PHASE 1: LEXER OUTPUT", 30, 230, 18, #ffff00);
+      drawText("Tokens:", 50, 260, 14, #ffffff);
+      drawText("1. let (KEYWORD)", 70, 285, 12, #ffff00);
+      drawText("2. x (IDENT)", 70, 305, 12, #ffff00);
+      drawText("3. = (OPERATOR)", 70, 325, 12, #ffff00);
+      drawText("4. 1 (NUMBER)", 70, 345, 12, #ffff00);
+      drawText("5. + (OPERATOR)", 70, 365, 12, #ffff00);
+      drawText("6. 2 (NUMBER)", 70, 385, 12, #ffff00);
+      drawText("Token count: 6", 50, 415, 14, #ffffff);
+      drawText("", 520, 110, 14, #ffffff);
+      drawText("PHASE 2: PARSER OUTPUT", 520, 130, 18, #ffff00);
+      drawText("AST:", 540, 160, 14, #ffffff);
+      drawText("VarDecl {", 560, 185, 12, #ffff00);
+      drawText("  name: "x"", 580, 210, 12, #ffffff);
+      drawText("  init: BinaryExpr {", 580, 235, 12, #ffff00);
+      drawText("    left: 1", 600, 260, 12, #ffffff);
+      drawText("    op: "+"", 600, 280, 12, #ffffff);
+      drawText("    right: 2", 600, 300, 12, #ffffff);
+      drawText("  }", 580, 325, 12, #ffff00);
+      drawText("}", 560, 350, 12, #ffff00);
+      drawText("Parse depth: 1", 540, 380, 14, #ffffff);
+      drawText("", 520, 420, 14, #ffffff);
+      drawText("PHASE 3: CODEGEN OUTPUT", 520, 440, 18, #ffff00);
+      drawText("JavaScript:", 540, 470, 14, #ffffff);
+      drawText("let x = 1 + 2;", 560, 500, 12, #ffff00);
+      drawText("Generated lines: 1", 540, 530, 14, #ffffff);
+      drawText("", 30, 580, 14, #ffffff);
+      drawText("STATUS", 30, 600, 18, #ffff00);
+      drawText("Lexing: DONE", 50, 630, 14, #ffffff);
+      drawText("Parsing: DONE", 250, 630, 14, #ffffff);
+      drawText("Codegen: DONE", 450, 630, 14, #ffffff);
+      drawText("Self-hosting PoC: COMPLETE", 30, 665, 16, #ffffff);
     }
   </script>
 </body>

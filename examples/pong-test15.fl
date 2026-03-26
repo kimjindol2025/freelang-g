@@ -1,0 +1,17 @@
+@mode(game)
+
+window(800, 600, "Pong Test")
+
+let ball_x: f32 = 400.0
+let ball_y: f32 = 300.0
+
+fn update(dt: f32) {
+  ball_x = ball_x + 5.0
+  ball_y = ball_y + 4.0
+  if ball_y < 0.0 {
+    ball_y = ball_y * -1.0
+  }
+}
+
+fn draw() {}
+loop {}
