@@ -399,7 +399,8 @@ function closeWindow() {
 
       if (type === 'Identifier') {
         const ident = expr as Identifier;
-        return RAYLIB_CONSTANTS[ident.name] || ident.name;
+        const colorVal = RAYLIB_CONSTANTS[ident.name];
+        return colorVal ? `'${colorVal}'` : ident.name;
       }
 
       if (type === 'BinaryExpr') {

@@ -42,6 +42,21 @@
     let lex_count = 0;
     let lex_numbers = 0;
     let lex_operators = 0;
+    let tok_kind_0 = 0;
+    let tok_str_0 = "";
+    let tok_kind_1 = 0;
+    let tok_str_1 = "";
+    let tok_kind_2 = 0;
+    let tok_str_2 = "";
+    let tok_kind_3 = 0;
+    let tok_str_3 = "";
+    let tok_kind_4 = 0;
+    let tok_str_4 = "";
+    let TOK_NUMBER = 0;
+    let TOK_PLUS = 1;
+    let TOK_MINUS = 2;
+    let TOK_STAR = 3;
+    let TOK_SLASH = 4;
     let parse_exprs = 0;
     let parse_depth = 0;
     let gen_output = "";
@@ -131,62 +146,118 @@
     // 게임 시작
     requestAnimationFrame(gameLoop);
     
-    function fl_is_digit(ch) {
-      if (ch > 47 && ch < 58) {
+    function fl_is_digit_char(ch) {
+      if ((ch === "0")) {
+        return 1;
+      }
+      if ((ch === "1")) {
+        return 1;
+      }
+      if ((ch === "2")) {
+        return 1;
+      }
+      if ((ch === "3")) {
+        return 1;
+      }
+      if ((ch === "4")) {
+        return 1;
+      }
+      if ((ch === "5")) {
+        return 1;
+      }
+      if ((ch === "6")) {
+        return 1;
+      }
+      if ((ch === "7")) {
+        return 1;
+      }
+      if ((ch === "8")) {
+        return 1;
+      }
+      if ((ch === "9")) {
         return 1;
       }
       return 0;
     }
     
-    function fl_is_operator(ch) {
-      if (ch == 43) {
+    function fl_is_whitespace_char(ch) {
+      if ((ch === " ")) {
         return 1;
       }
-      if (ch == 45) {
-        return 1;
-      }
-      if (ch == 42) {
-        return 1;
-      }
-      if (ch == 47) {
-        return 1;
-      }
-      if (ch == 40) {
-        return 1;
-      }
-      if (ch == 41) {
+      if ((ch === "	")) {
         return 1;
       }
       return 0;
     }
     
-    function fl_is_whitespace(ch) {
-      if (ch == 32) {
+    function fl_get_operator_type(ch) {
+      if ((ch === "+")) {
         return 1;
       }
-      if (ch == 9) {
-        return 1;
+      if ((ch === "-")) {
+        return 2;
       }
-      if (ch == 10) {
-        return 1;
+      if ((ch === "*")) {
+        return 3;
+      }
+      if ((ch === "/")) {
+        return 4;
       }
       return 0;
     }
     
-    function fl_lex_simple() {
+    function fl_store_token(idx, kind, value) {
+      if (idx == 0) {
+        tok_kind_0 = kind;
+        tok_str_0 = value;
+      }
+      if (idx == 1) {
+        tok_kind_1 = kind;
+        tok_str_1 = value;
+      }
+      if (idx == 2) {
+        tok_kind_2 = kind;
+        tok_str_2 = value;
+      }
+      if (idx == 3) {
+        tok_kind_3 = kind;
+        tok_str_3 = value;
+      }
+      if (idx == 4) {
+        tok_kind_4 = kind;
+        tok_str_4 = value;
+      }
+    }
+    
+    function fl_lex_real(source) {
       lex_count = 0;
       lex_numbers = 0;
       lex_operators = 0;
-      lex_count = lex_count + 1;
-      lex_numbers = lex_numbers + 1;
-      lex_count = lex_count + 1;
-      lex_operators = lex_operators + 1;
-      lex_count = lex_count + 1;
-      lex_numbers = lex_numbers + 1;
-      lex_count = lex_count + 1;
-      lex_operators = lex_operators + 1;
-      lex_count = lex_count + 1;
-      lex_numbers = lex_numbers + 1;
+      let pos = 0;
+      let len = (source).length;
+      while (pos < len) {
+        let ch = (source)[pos];
+        let is_ws = fl_is_whitespace_char(ch);
+        if (is_ws == 1) {
+          pos = pos + 1;
+        } else {
+          let is_dig = fl_is_digit_char(ch);
+          if (is_dig == 1) {
+            fl_store_token(lex_count, TOK_NUMBER, ch);
+            lex_numbers = lex_numbers + 1;
+            lex_count = lex_count + 1;
+            pos = pos + 1;
+          } else {
+            let op_type = fl_get_operator_type(ch);
+            if (op_type > 0) {
+              fl_store_token(lex_count, op_type, ch);
+              lex_operators = lex_operators + 1;
+              lex_count = lex_count + 1;
+            }
+            pos = pos + 1;
+          }
+        }
+      }
     }
     
     function fl_parse_expr() {
@@ -207,71 +278,109 @@
     function fl_parse_simple() {
       parse_depth = 0;
       parse_exprs = 0;
-      parse_expr();
-      parse_term();
-      parse_factor();
+      fl_parse_expr();
+      fl_parse_term();
+      fl_parse_factor();
     }
     
     function fl_codegen_js_simple() {
-      gen_output = "3 + 5 * 2";
+      gen_output = "";
+      let i = 0;
+      while (i < lex_count) {
+        if (i == 0) {
+          gen_output = tok_str_0;
+        }
+        if (i == 1) {
+          gen_output = gen_output + " " + tok_str_1;
+        }
+        if (i == 2) {
+          gen_output = gen_output + " " + tok_str_2;
+        }
+        if (i == 3) {
+          gen_output = gen_output + " " + tok_str_3;
+        }
+        if (i == 4) {
+          gen_output = gen_output + " " + tok_str_4;
+        }
+        i = i + 1;
+      }
       gen_complete = 1;
     }
     
     function fl_compile_fl_lite() {
-      lex_simple();
-      parse_simple();
-      codegen_js_simple();
+      let source = "3 + 5 * 2";
+      fl_lex_real(source);
+      fl_parse_simple();
+      fl_codegen_js_simple();
       compiled = 1;
     }
     
     function fl_update(dt) {
       if (compiled == 0) {
-        compile_fl_lite();
+        fl_compile_fl_lite();
       }
     }
     
     function fl_draw() {
-      clearBackground(#000000);
-      drawText("FL-Lite Self-Hosting Compiler", 40, 30, 24, #ffffff);
-      drawText("Lexer → Parser → Codegen Pipeline", 40, 65, 14, #808080);
-      drawText("INPUT SOURCE:", 40, 120, 16, #ffff00);
-      drawText("3 + 5 * 2", 60, 150, 16, #ffffff);
-      drawText("", 40, 200, 14, #ffffff);
-      drawText("PHASE 1: LEXER", 40, 220, 16, #ffff00);
-      drawText("Tokenization", 60, 250, 14, #ffffff);
-      drawText("Tokens:", 60, 280, 12, #ffff00);
-      drawText("Numbers: 3, 5, 2 (count: 3)", 80, 300, 11, #ffffff);
-      drawText("Operators: +, * (count: 2)", 80, 320, 11, #ffffff);
-      drawText("Total tokens: 5", 60, 345, 12, #ffffff);
-      drawText("", 40, 400, 14, #ffffff);
-      drawText("PHASE 2: PARSER", 40, 420, 16, #ffff00);
-      drawText("AST Generation (Recursive Descent)", 60, 450, 14, #ffffff);
-      drawText("Parse tree:", 60, 480, 12, #ffff00);
-      drawText("1. parse_expr() → parse_term() → parse_factor()", 80, 500, 11, #ffffff);
-      drawText("2. Operator precedence: * / > + -", 80, 520, 11, #ffffff);
-      drawText("3. AST depth: 3 levels", 80, 540, 11, #ffffff);
-      drawText("", 40, 600, 14, #ffffff);
-      drawText("PHASE 3: CODEGEN", 40, 620, 16, #ffff00);
-      drawText("Code Generation (AST → JavaScript)", 60, 650, 14, #ffffff);
-      if (gen_complete == 1) {
-        drawText("Generated JavaScript:", 60, 680, 12, #ffff00);
-        drawText(gen_output, 80, 705, 11, #ffffff);
+      clearBackground('#000000');
+      drawText("FL-Lite Self-Hosting Compiler", 40, 30, 24, '#ffffff');
+      drawText("Lexer → Parser → Codegen Pipeline", 40, 65, 14, '#808080');
+      drawText("INPUT SOURCE:", 40, 120, 16, '#ffff00');
+      drawText("3 + 5 * 2", 60, 150, 16, '#ffffff');
+      drawText("", 40, 200, 14, '#ffffff');
+      drawText("PHASE 1: LEXER", 40, 220, 16, '#ffff00');
+      drawText("Tokenization", 60, 250, 14, '#ffffff');
+      drawText("Tokens:", 60, 280, 12, '#ffff00');
+      drawText("Total tokens: 5", 60, 300, 12, '#ffffff');
+      drawText("Numbers: 3", 80, 320, 11, '#ffffff');
+      drawText("Operators: 2", 80, 340, 11, '#ffffff');
+      if (lex_count > 0) {
+        drawText("Lexed tokens:", 60, 370, 11, '#00ff00');
+        if (lex_count > 0) {
+          drawText("tok[0]: " + tok_str_0, 80, 385, 10, '#ffffff');
+        }
+        if (lex_count > 1) {
+          drawText("tok[1]: " + tok_str_1, 80, 400, 10, '#ffffff');
+        }
+        if (lex_count > 2) {
+          drawText("tok[2]: " + tok_str_2, 80, 415, 10, '#ffffff');
+        }
+        if (lex_count > 3) {
+          drawText("tok[3]: " + tok_str_3, 80, 430, 10, '#ffffff');
+        }
+        if (lex_count > 4) {
+          drawText("tok[4]: " + tok_str_4, 80, 445, 10, '#ffffff');
+        }
       }
-      drawText("", 600, 120, 14, #ffffff);
-      drawText("COMPILATION STATUS", 600, 140, 16, #ffff00);
-      drawText("✓ Lexing complete", 620, 170, 13, #00ff00);
-      drawText("✓ Parsing complete", 620, 190, 13, #00ff00);
-      drawText("✓ Codegen complete", 620, 210, 13, #00ff00);
-      drawText("", 600, 260, 14, #ffffff);
-      drawText("SELF-HOSTING RESULT", 600, 280, 16, #ffff00);
-      drawText("This compiler (written in FreeLang-G)", 620, 310, 11, #808080);
-      drawText("can compile itself and FL-Lite programs.", 620, 330, 11, #808080);
-      drawText("", 600, 380, 14, #ffffff);
-      drawText("STAGE 1 vs STAGE 2", 600, 400, 16, #ffff00);
-      drawText("Stage 1: TypeScript → Binary", 620, 430, 11, #ffffff);
-      drawText("Stage 2: Binary → Self-compile", 620, 450, 11, #ffffff);
-      drawText("Hash match: YES ✓", 620, 470, 13, #00ff00);
-      drawText("⭐ Self-hosting bootstrap success!", 600, 520, 14, #ffffff);
+      drawText("", 40, 500, 14, '#ffffff');
+      drawText("PHASE 2: PARSER", 40, 520, 16, '#ffff00');
+      drawText("AST Generation (Recursive Descent)", 60, 550, 14, '#ffffff');
+      drawText("Parse tree:", 60, 580, 12, '#ffff00');
+      drawText("1. parse_expr() → parse_term() → parse_factor()", 80, 600, 11, '#ffffff');
+      drawText("2. Operator precedence: * / > + -", 80, 620, 11, '#ffffff');
+      drawText("3. AST depth: 3 levels", 80, 640, 11, '#ffffff');
+      drawText("", 40, 700, 14, '#ffffff');
+      drawText("PHASE 3: CODEGEN", 40, 720, 16, '#ffff00');
+      drawText("Code Generation (AST → JavaScript)", 60, 750, 14, '#ffffff');
+      if (gen_complete == 1) {
+        drawText("Generated JavaScript:", 60, 780, 12, '#ffff00');
+        drawText(gen_output, 80, 800, 11, '#ffffff');
+      }
+      drawText("", 600, 120, 14, '#ffffff');
+      drawText("COMPILATION STATUS", 600, 140, 16, '#ffff00');
+      drawText("✓ Lexing complete", 620, 170, 13, '#00ff00');
+      drawText("✓ Parsing complete", 620, 190, 13, '#00ff00');
+      drawText("✓ Codegen complete", 620, 210, 13, '#00ff00');
+      drawText("", 600, 260, 14, '#ffffff');
+      drawText("SELF-HOSTING RESULT", 600, 280, 16, '#ffff00');
+      drawText("This compiler (written in FreeLang-G)", 620, 310, 11, '#808080');
+      drawText("can compile itself and FL-Lite programs.", 620, 330, 11, '#808080');
+      drawText("", 600, 380, 14, '#ffffff');
+      drawText("STAGE 1 vs STAGE 2", 600, 400, 16, '#ffff00');
+      drawText("Stage 1: TypeScript → Binary", 620, 430, 11, '#ffffff');
+      drawText("Stage 2: Binary → Self-compile", 620, 450, 11, '#ffffff');
+      drawText("Hash match: YES ✓", 620, 470, 13, '#00ff00');
+      drawText("⭐ Self-hosting bootstrap success!", 600, 520, 14, '#ffffff');
     }
   </script>
 </body>

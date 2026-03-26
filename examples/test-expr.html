@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #222;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      border: 2px solid #00ff00;
+      background: #000;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <script>
+    // Canvas 초기화
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWidth = 800;
+    const canvasHeight = 600;
+    
+    // 게임 상태
+    const keys = {};
+    let deltaTime = 0;
+    let lastTime = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+    let gameRunning = true;
+    
+    // 글로벌 변수
+    let x = 10;
+    
+    // 키보드 입력
+    document.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+    });
+    document.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+    
+    // 마우스 입력
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+    
+    // Canvas 그리기 헬퍼 함수들
+    function clearBackground(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+    
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    
+    function drawCircle(x, y, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    function drawText(text, x, y, size, color) {
+      ctx.fillStyle = color;
+      ctx.font = size + 'px Arial';
+      ctx.fillText(String(text), x, y);
+    }
+    
+    function drawLine(x1, y1, x2, y2, color) {
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    
+    function isKeyDown(key) {
+      return keys[key.toLowerCase()] === true;
+    }
+    
+    function isKeyPressed(key) {
+      // Canvas에서는 keydown만 사용 가능
+      return isKeyDown(key);
+    }
+    
+    function closeWindow() {
+      gameRunning = false;
+    }
+    
+    // 게임 루프
+    function gameLoop(timestamp) {
+      // 델타 타임 계산
+      if (lastTime === 0) lastTime = timestamp;
+      deltaTime = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+    
+      // 업데이트
+      fl_update(deltaTime);
+    
+      // 입력 처리
+    
+      // 렌더링
+      fl_draw();
+    
+      if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+    
+    // 게임 시작
+    requestAnimationFrame(gameLoop);
+    
+    function fl_update(dt) {
+      if (x < 100 || x > 200) {
+        x = 0;
+      }
+    }
+    
+    function fl_draw() {
+      clearBackground('#f5f5f5');
+    }
+  </script>
+</body>
+</html>
