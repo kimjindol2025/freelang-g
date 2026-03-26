@@ -2,7 +2,21 @@
  * FreeLang-G Game AST (Abstract Syntax Tree)
  *
  * 게임 개발을 위한 최소 AST 노드들
+ * + 자가호스팅을 위한 언어 확장 (Struct, Array<T>, Match, String)
  */
+
+// ============================================================================
+// Type System
+// ============================================================================
+
+export interface TypeInfo {
+  name: string;          // 'f32', 'string', 'array', 'struct', 등
+  elementType?: TypeInfo; // array<T>의 T, 또는 null
+  genericArgs?: TypeInfo[]; // map<K,V>, struct<> 등
+  isArray?: boolean;
+  isMap?: boolean;
+  isStruct?: boolean;
+}
 
 // ============================================================================
 // Expressions
@@ -65,6 +79,28 @@ export interface MemberExpr extends Expression {
   property: string;
 }
 
+export interface IndexExpr extends Expression {
+  type: 'IndexExpr';
+  object: Expression;
+  index: Expression;
+}
+
+export interface StructLiteral extends Expression {
+  type: 'StructLiteral';
+  fields: Map<string, Expression>;
+}
+
+export interface MatchExpr extends Expression {
+  type: 'MatchExpr';
+  scrutinee: Expression;
+  cases: MatchCase[];
+}
+
+export interface MatchCase {
+  pattern: Expression | string; // pattern matching (literal or identifier)
+  body: Expression | Statement;
+}
+
 // ============================================================================
 // Statements
 // ============================================================================
@@ -90,6 +126,7 @@ export interface VarDecl extends Statement {
   type: 'VarDecl';
   name: string;
   typeAnnotation?: string;
+  typeInfo?: TypeInfo;  // 파싱된 타입 정보
   initializer?: Expression;
   mutable: boolean; // let vs const
 }
@@ -99,12 +136,14 @@ export interface FunctionDecl extends Statement {
   name: string;
   params: Parameter[];
   returnType?: string;
+  returnTypeInfo?: TypeInfo; // 파싱된 반환 타입 정보
   body: BlockStmt;
 }
 
 export interface Parameter {
   name: string;
   typeAnnotation: string;
+  typeInfo?: TypeInfo; // 파싱된 타입 정보
 }
 
 export interface IfStmt extends Statement {
@@ -144,6 +183,28 @@ export interface BreakStmt extends Statement {
 
 export interface ContinueStmt extends Statement {
   type: 'ContinueStmt';
+}
+
+export interface StructDef extends Statement {
+  type: 'StructDef';
+  name: string;
+  fields: StructField[];
+}
+
+export interface StructField {
+  name: string;
+  typeAnnotation: string;
+}
+
+export interface MatchStmt extends Statement {
+  type: 'MatchStmt';
+  scrutinee: Expression;
+  cases: MatchCaseStmt[];
+}
+
+export interface MatchCaseStmt {
+  pattern: Expression | string;
+  body: BlockStmt | Statement;
 }
 
 // ============================================================================
