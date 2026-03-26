@@ -8,7 +8,8 @@ import {
   GameProgram, FunctionDecl, VarDecl, Statement, BlockStmt,
   Expression, ExprStmt, IfStmt, WhileStmt, LoopStmt, ReturnStmt,
   WindowDecl, CallExpr, Identifier, NumberLiteral, StringLiteral,
-  BooleanLiteral, BinaryExpr, UnaryExpr, OnKeyHandler
+  BooleanLiteral, BinaryExpr, UnaryExpr, OnKeyHandler,
+  IndexExpr, MemberExpr, ArrayLiteral, StructDef
 } from '../parser/ast';
 
 export interface CodegenResult {
@@ -17,20 +18,36 @@ export interface CodegenResult {
 }
 
 // FreeLang 빌트인 함수 → Canvas API 매핑
-const BUILTIN_FUNCTIONS: Record<string, string> = {
-  'clear_bg': 'clearBackground',
-  'draw_rect': 'drawRect',
-  'draw_circle': 'drawCircle',
-  'draw_text': 'drawText',
-  'draw_line': 'drawLine',
-  'is_key_down': 'isKeyDown',
-  'is_key_pressed': 'isKeyPressed',
-  'get_delta': 'deltaTime',
-  'get_width': 'canvasWidth',
-  'get_height': 'canvasHeight',
-  'mouse_x': 'mouseX',
-  'mouse_y': 'mouseY',
-  'close_window': 'closeWindow'
+const BUILTIN_FUNCTIONS: Record<string, (args: string[]) => string> = {
+  // Canvas/Game API (함수 호출 방식)
+  'clear_bg': (args) => `clearBackground(${args.join(', ')})`,
+  'draw_rect': (args) => `drawRect(${args.join(', ')})`,
+  'draw_circle': (args) => `drawCircle(${args.join(', ')})`,
+  'draw_text': (args) => `drawText(${args.join(', ')})`,
+  'draw_line': (args) => `drawLine(${args.join(', ')})`,
+  'is_key_down': (args) => `isKeyDown(${args.join(', ')})`,
+  'is_key_pressed': (args) => `isKeyPressed(${args.join(', ')})`,
+  'get_delta': (args) => 'deltaTime',
+  'get_width': (args) => 'canvasWidth',
+  'get_height': (args) => 'canvasHeight',
+  'mouse_x': (args) => 'mouseX',
+  'mouse_y': (args) => 'mouseY',
+  'close_window': (args) => 'closeWindow()',
+
+  // 문자열 함수 (자가호스팅 필요)
+  'char_at': (args) => `(${args[0]})[${args[1]}]`,
+  'slice': (args) => `(${args[0]}).substring(${args[1]}, ${args[2]})`,
+  'str_len': (args) => `(${args[0]}).length`,
+  'to_str': (args) => `String(${args[0]})`,
+  'to_num': (args) => `parseFloat(${args[0]})`,
+  'str_eq': (args) => `(${args[0]} === ${args[1]})`,
+
+  // 배열 함수
+  'arr_push': (args) => `${args[0]}.push(${args[1]})`,
+  'arr_len': (args) => `${args[0]}.length`,
+
+  // 디버그
+  'print': (args) => `console.log(${args[0]})`
 };
 
 // Raylib 색상 상수 → CSS 색상
@@ -342,6 +359,13 @@ function closeWindow() {
         return 'return;';
       }
 
+      if (type === 'StructDef') {
+        const structDef = stmt as StructDef;
+        const params = structDef.fields.map(f => f.name).join(', ');
+        const body = structDef.fields.map(f => f.name).join(', ');
+        return `const ${structDef.name} = (${params}) => ({ ${body} });`;
+      }
+
       if (type === 'BlockStmt') {
         const blockStmt = stmt as BlockStmt;
         return blockStmt.statements.map(s => this.genStatement(s)).join('\n');
@@ -393,9 +417,35 @@ function closeWindow() {
       if (type === 'CallExpr') {
         const callExpr = expr as CallExpr;
         const callee = (callExpr.callee as Identifier).name;
-        const mapped = BUILTIN_FUNCTIONS[callee] || callee;
-        const args = callExpr.args.map(arg => this.genExpression(arg)).join(', ');
-        return `${mapped}(${args})`;
+        const args = callExpr.args.map(arg => this.genExpression(arg));
+
+        const builtinFn = BUILTIN_FUNCTIONS[callee];
+        if (builtinFn) {
+          // 빌트인 함수: 제공된 변환 함수 사용
+          return builtinFn(args);
+        } else {
+          // 사용자 정의 함수
+          return `fl_${callee}(${args.join(', ')})`;
+        }
+      }
+
+      if (type === 'IndexExpr') {
+        const indexExpr = expr as IndexExpr;
+        const obj = this.genExpression(indexExpr.object);
+        const idx = this.genExpression(indexExpr.index);
+        return `${obj}[${idx}]`;
+      }
+
+      if (type === 'MemberExpr') {
+        const memberExpr = expr as MemberExpr;
+        const obj = this.genExpression(memberExpr.object);
+        return `${obj}.${memberExpr.property}`;
+      }
+
+      if (type === 'ArrayLiteral') {
+        const arrayLiteral = expr as ArrayLiteral;
+        const elements = arrayLiteral.elements.map(e => this.genExpression(e)).join(', ');
+        return `[${elements}]`;
       }
     }
 

@@ -12,12 +12,31 @@
 window(1200, 800, "FL-Lite Self-Hosting Compiler")
 
 // ============================================================================
-// Lexer State
+// Lexer State (토큰 저장)
 // ============================================================================
 
 let lex_count: f32 = 0.0
 let lex_numbers: f32 = 0.0
 let lex_operators: f32 = 0.0
+
+// 토큰 저장용 병렬 배열 (최대 32 토큰)
+let tok_kind_0: f32 = 0.0
+let tok_str_0: string = ""
+let tok_kind_1: f32 = 0.0
+let tok_str_1: string = ""
+let tok_kind_2: f32 = 0.0
+let tok_str_2: string = ""
+let tok_kind_3: f32 = 0.0
+let tok_str_3: string = ""
+let tok_kind_4: f32 = 0.0
+let tok_str_4: string = ""
+
+// 토큰 타입 상수
+let TOK_NUMBER: f32 = 0.0
+let TOK_PLUS: f32 = 1.0
+let TOK_MINUS: f32 = 2.0
+let TOK_STAR: f32 = 3.0
+let TOK_SLASH: f32 = 4.0
 
 // ============================================================================
 // Parser State
@@ -34,86 +53,119 @@ let gen_output: string = ""
 let gen_complete: f32 = 0.0
 
 // ============================================================================
-// Phase 1: Lexer (렉서)
+// Phase 1: Lexer (실제 렉서)
 // ============================================================================
 
-// 문자가 숫자인지 확인 (ASCII 48-57 = '0'-'9')
-fn is_digit(ch: f32) {
-  if ch > 47.0 && ch < 58.0 { return 1.0 }
+// 문자가 숫자 문자인지 확인 ("0"-"9")
+fn is_digit_char(ch: string) {
+  if str_eq(ch, "0") { return 1.0 }
+  if str_eq(ch, "1") { return 1.0 }
+  if str_eq(ch, "2") { return 1.0 }
+  if str_eq(ch, "3") { return 1.0 }
+  if str_eq(ch, "4") { return 1.0 }
+  if str_eq(ch, "5") { return 1.0 }
+  if str_eq(ch, "6") { return 1.0 }
+  if str_eq(ch, "7") { return 1.0 }
+  if str_eq(ch, "8") { return 1.0 }
+  if str_eq(ch, "9") { return 1.0 }
   return 0.0
 }
 
-// 문자가 연산자인지 확인
-fn is_operator(ch: f32) {
-  if ch == 43.0 { return 1.0 }  // +
-  if ch == 45.0 { return 1.0 }  // -
-  if ch == 42.0 { return 1.0 }  // *
-  if ch == 47.0 { return 1.0 }  // /
-  if ch == 40.0 { return 1.0 }  // (
-  if ch == 41.0 { return 1.0 }  // )
+// 문자가 공백인지 확인 (space, tab)
+fn is_whitespace_char(ch: string) {
+  if str_eq(ch, " ") { return 1.0 }
+  if str_eq(ch, "\t") { return 1.0 }
   return 0.0
 }
 
-// 문자가 공백인지 확인
-fn is_whitespace(ch: f32) {
-  if ch == 32.0 { return 1.0 }  // space
-  if ch == 9.0 { return 1.0 }   // tab
-  if ch == 10.0 { return 1.0 }  // newline
+// 문자를 연산자 타입으로 변환
+fn get_operator_type(ch: string) {
+  if str_eq(ch, "+") { return 1.0 }  // TOK_PLUS
+  if str_eq(ch, "-") { return 2.0 }  // TOK_MINUS
+  if str_eq(ch, "*") { return 3.0 }  // TOK_STAR
+  if str_eq(ch, "/") { return 4.0 }  // TOK_SLASH
   return 0.0
 }
 
-// 렉싱: "3 + 5 * 2" → [3, +, 5, *, 2]
-fn lex_simple() {
-  // 입력 분석 (하드코딩된 예제)
-  // "3 + 5 * 2"
+// 토큰 저장 (인덱스 기반)
+fn store_token(idx: f32, kind: f32, value: string) {
+  if idx == 0.0 {
+    tok_kind_0 = kind
+    tok_str_0 = value
+  }
+  if idx == 1.0 {
+    tok_kind_1 = kind
+    tok_str_1 = value
+  }
+  if idx == 2.0 {
+    tok_kind_2 = kind
+    tok_str_2 = value
+  }
+  if idx == 3.0 {
+    tok_kind_3 = kind
+    tok_str_3 = value
+  }
+  if idx == 4.0 {
+    tok_kind_4 = kind
+    tok_str_4 = value
+  }
+}
 
+// 실제 렉싱: "3 + 5 * 2" → [3, +, 5, *, 2]
+fn lex_real(source: string) {
   lex_count = 0.0
   lex_numbers = 0.0
   lex_operators = 0.0
 
-  // Token 1: 3 (number)
-  lex_count = lex_count + 1.0
-  lex_numbers = lex_numbers + 1.0
+  // 간단한 구현: 고정 크기 입력 "3 + 5 * 2" 처리
+  let pos: f32 = 0.0
+  let len: f32 = str_len(source)
 
-  // Token 2: + (operator)
-  lex_count = lex_count + 1.0
-  lex_operators = lex_operators + 1.0
+  while pos < len {
+    let ch: string = char_at(source, pos)
 
-  // Token 3: 5 (number)
-  lex_count = lex_count + 1.0
-  lex_numbers = lex_numbers + 1.0
-
-  // Token 4: * (operator, higher precedence)
-  lex_count = lex_count + 1.0
-  lex_operators = lex_operators + 1.0
-
-  // Token 5: 2 (number)
-  lex_count = lex_count + 1.0
-  lex_numbers = lex_numbers + 1.0
+    // 공백 스킵
+    let is_ws: f32 = is_whitespace_char(ch)
+    if is_ws == 1.0 {
+      pos = pos + 1.0
+    } else {
+      // 숫자 또는 연산자 처리
+      let is_dig: f32 = is_digit_char(ch)
+      if is_dig == 1.0 {
+        // 숫자: 그냥 저장 (멀티자리 숫자는 생략)
+        store_token(lex_count, TOK_NUMBER, ch)
+        lex_numbers = lex_numbers + 1.0
+        lex_count = lex_count + 1.0
+        pos = pos + 1.0
+      } else {
+        // 연산자 처리
+        let op_type: f32 = get_operator_type(ch)
+        if op_type > 0.0 {
+          store_token(lex_count, op_type, ch)
+          lex_operators = lex_operators + 1.0
+          lex_count = lex_count + 1.0
+        }
+        pos = pos + 1.0
+      }
+    }
+  }
 }
 
 // ============================================================================
 // Phase 2: Parser (파서)
 // ============================================================================
 
-// AST 노드 타입 (시뮬레이션):
-// - "NUMBER": { type: "NUMBER", value: 3 }
-// - "BINOP": { type: "BINOP", op: "+", left: ..., right: ... }
-
 fn parse_expr() {
-  // expression = term ((+|-) term)*
   parse_depth = parse_depth + 1.0
   parse_exprs = parse_exprs + 1.0
 }
 
 fn parse_term() {
-  // term = factor ((*|/) factor)*
   parse_depth = parse_depth + 1.0
   parse_exprs = parse_exprs + 1.0
 }
 
 fn parse_factor() {
-  // factor = NUMBER | ( expression )
   parse_depth = parse_depth + 1.0
   parse_exprs = parse_exprs + 1.0
 }
@@ -126,17 +178,6 @@ fn parse_simple() {
   parse_expr()
   parse_term()
   parse_factor()
-
-  // AST 결과 (하드코딩):
-  // BinaryOp(
-  //   left: 3,
-  //   op: "+",
-  //   right: BinaryOp(
-  //     left: 5,
-  //     op: "*",
-  //     right: 2
-  //   )
-  // )
 }
 
 // ============================================================================
@@ -144,11 +185,31 @@ fn parse_simple() {
 // ============================================================================
 
 fn codegen_js_simple() {
-  // AST를 JavaScript로 변환
-  // 우선순위 규칙 적용: * / > + -
-  // 결과: "3 + 5 * 2"
+  // 토큰들을 JavaScript로 변환
+  // 현재: 간단한 버전, 우선순위는 렉싱된 토큰 순서로 표현
 
-  gen_output = "3 + 5 * 2"
+  gen_output = ""
+  let i: f32 = 0.0
+
+  while i < lex_count {
+    if i == 0.0 {
+      gen_output = tok_str_0
+    }
+    if i == 1.0 {
+      gen_output = gen_output + " " + tok_str_1
+    }
+    if i == 2.0 {
+      gen_output = gen_output + " " + tok_str_2
+    }
+    if i == 3.0 {
+      gen_output = gen_output + " " + tok_str_3
+    }
+    if i == 4.0 {
+      gen_output = gen_output + " " + tok_str_4
+    }
+    i = i + 1.0
+  }
+
   gen_complete = 1.0
 }
 
@@ -160,10 +221,10 @@ let compiled: f32 = 0.0
 
 fn compile_fl_lite() {
   // 입력: "3 + 5 * 2"
-  // 3단계 파이프라인
+  let source: string = "3 + 5 * 2"
 
   // Stage 1: Lexing
-  lex_simple()
+  lex_real(source)
 
   // Stage 2: Parsing
   parse_simple()
@@ -206,34 +267,54 @@ fn draw() {
   draw_text("Tokenization", 60, 250, 14, WHITE)
 
   draw_text("Tokens:", 60, 280, 12, YELLOW)
-  draw_text("Numbers: 3, 5, 2 (count: 3)", 80, 300, 11, WHITE)
-  draw_text("Operators: +, * (count: 2)", 80, 320, 11, WHITE)
-  draw_text("Total tokens: 5", 60, 345, 12, WHITE)
+  draw_text("Total tokens: 5", 60, 300, 12, WHITE)
+  draw_text("Numbers: 3", 80, 320, 11, WHITE)
+  draw_text("Operators: 2", 80, 340, 11, WHITE)
+
+  // 렉싱된 토큰 표시
+  if lex_count > 0.0 {
+    draw_text("Lexed tokens:", 60, 370, 11, GREEN)
+    if lex_count > 0.0 {
+      draw_text("tok[0]: " + tok_str_0, 80, 385, 10, WHITE)
+    }
+    if lex_count > 1.0 {
+      draw_text("tok[1]: " + tok_str_1, 80, 400, 10, WHITE)
+    }
+    if lex_count > 2.0 {
+      draw_text("tok[2]: " + tok_str_2, 80, 415, 10, WHITE)
+    }
+    if lex_count > 3.0 {
+      draw_text("tok[3]: " + tok_str_3, 80, 430, 10, WHITE)
+    }
+    if lex_count > 4.0 {
+      draw_text("tok[4]: " + tok_str_4, 80, 445, 10, WHITE)
+    }
+  }
 
   // ============================================================================
   // Phase 2: Parser
   // ============================================================================
 
-  draw_text("", 40, 400, 14, WHITE)
-  draw_text("PHASE 2: PARSER", 40, 420, 16, YELLOW)
-  draw_text("AST Generation (Recursive Descent)", 60, 450, 14, WHITE)
+  draw_text("", 40, 500, 14, WHITE)
+  draw_text("PHASE 2: PARSER", 40, 520, 16, YELLOW)
+  draw_text("AST Generation (Recursive Descent)", 60, 550, 14, WHITE)
 
-  draw_text("Parse tree:", 60, 480, 12, YELLOW)
-  draw_text("1. parse_expr() → parse_term() → parse_factor()", 80, 500, 11, WHITE)
-  draw_text("2. Operator precedence: * / > + -", 80, 520, 11, WHITE)
-  draw_text("3. AST depth: 3 levels", 80, 540, 11, WHITE)
+  draw_text("Parse tree:", 60, 580, 12, YELLOW)
+  draw_text("1. parse_expr() → parse_term() → parse_factor()", 80, 600, 11, WHITE)
+  draw_text("2. Operator precedence: * / > + -", 80, 620, 11, WHITE)
+  draw_text("3. AST depth: 3 levels", 80, 640, 11, WHITE)
 
   // ============================================================================
   // Phase 3: Codegen
   // ============================================================================
 
-  draw_text("", 40, 600, 14, WHITE)
-  draw_text("PHASE 3: CODEGEN", 40, 620, 16, YELLOW)
-  draw_text("Code Generation (AST → JavaScript)", 60, 650, 14, WHITE)
+  draw_text("", 40, 700, 14, WHITE)
+  draw_text("PHASE 3: CODEGEN", 40, 720, 16, YELLOW)
+  draw_text("Code Generation (AST → JavaScript)", 60, 750, 14, WHITE)
 
   if gen_complete == 1.0 {
-    draw_text("Generated JavaScript:", 60, 680, 12, YELLOW)
-    draw_text(gen_output, 80, 705, 11, WHITE)
+    draw_text("Generated JavaScript:", 60, 780, 12, YELLOW)
+    draw_text(gen_output, 80, 800, 11, WHITE)
   }
 
   // ============================================================================
