@@ -17,7 +17,7 @@ console.log('━━━━━━━━━━━━━━━━━━━━━━�
 console.log('');
 
 const gameFiles = [
-  // 'examples/pong-test.fl',  // 추후 수정 필요
+  'examples/pong-test.fl',
   'examples/test-expr.fl',
   'examples/test-string.fl',
   'examples/fl-lite-self-hosting.fl'

@@ -411,7 +411,7 @@ function closeWindow() {
 
       if (type === 'UnaryExpr') {
         const unaryExpr = expr as UnaryExpr;
-        return `${unaryExpr.operator}${this.genExpression(unaryExpr.argument)}`;
+        return `${unaryExpr.operator}${this.genExpression(unaryExpr.operand)}`;
       }
 
       if (type === 'CallExpr') {
