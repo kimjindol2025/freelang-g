@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "bundle": "pkg dist/game/index.js --targets node18-linux-x64,node18-macos-x64,node18-win-x64 -o nexusg",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:freelang": "node tests/freelang-self-test.js",
@@ -26,6 +27,7 @@
     "@types/jest": "^29.5.14",
     "@types/node": "^18.15.0",
     "jest": "^29.7.0",
+    "pkg": "^5.8.1",
     "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",
     "typescript": "^5.0.0"
