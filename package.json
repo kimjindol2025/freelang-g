@@ -9,10 +9,12 @@
   "scripts": {
     "build": "tsc",
     "bundle": "pkg dist/game/index.js --targets node18-linux-x64,node18-macos-x64,node18-win-x64 -o nexusg",
-    "test": "jest",
-    "test:coverage": "jest --coverage",
+    "test": "node tests/game-test.js",
+    "test:unit": "jest",
     "test:freelang": "node tests/freelang-self-test.js",
-    "test:bootstrap": "npm run build && node tests/bootstrap-test.js",
+    "test:bootstrap": "node tests/fl-lite-self-hosting-test.js",
+    "test:all": "npm run build && npm run test && npm run test:freelang && npm run test:bootstrap",
+    "test:ci": "npm run build && npm run test && npm run test:freelang && npm run test:bootstrap",
     "dev": "ts-node src/game/index.ts"
   },
   "keywords": [
