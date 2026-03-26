@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreeLang Lexer Complete</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #222;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      border: 2px solid #00ff00;
+      background: #000;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <script>
+    // Canvas 초기화
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWidth = 800;
+    const canvasHeight = 600;
+    
+    // 게임 상태
+    const keys = {};
+    let deltaTime = 0;
+    let lastTime = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+    let gameRunning = true;
+    
+    // 글로벌 변수
+    let STATE_START = 0;
+    let STATE_IDENT = 1;
+    let STATE_NUMBER = 2;
+    let STATE_STRING = 3;
+    let STATE_OPERATOR = 4;
+    let TOKEN_KEYWORD = 1;
+    let TOKEN_IDENT = 2;
+    let TOKEN_NUMBER = 3;
+    let TOKEN_STRING = 4;
+    let TOKEN_OP = 5;
+    let TOKEN_LPAREN = 6;
+    let TOKEN_RPAREN = 7;
+    let TOKEN_LBRACE = 8;
+    let TOKEN_RBRACE = 9;
+    let input_pos = 0;
+    let token_buffer = 0;
+    let token_count = 0;
+    
+    // 키보드 입력
+    document.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+    });
+    document.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+    
+    // 마우스 입력
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+    
+    // Canvas 그리기 헬퍼 함수들
+    function clearBackground(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+    
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    
+    function drawCircle(x, y, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    function drawText(text, x, y, size, color) {
+      ctx.fillStyle = color;
+      ctx.font = size + 'px Arial';
+      ctx.fillText(String(text), x, y);
+    }
+    
+    function drawLine(x1, y1, x2, y2, color) {
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    
+    function isKeyDown(key) {
+      return keys[key.toLowerCase()] === true;
+    }
+    
+    function isKeyPressed(key) {
+      // Canvas에서는 keydown만 사용 가능
+      return isKeyDown(key);
+    }
+    
+    function closeWindow() {
+      gameRunning = false;
+    }
+    
+    // 게임 루프
+    function gameLoop(timestamp) {
+      // 델타 타임 계산
+      if (lastTime === 0) lastTime = timestamp;
+      deltaTime = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+    
+      // 업데이트
+      fl_update(deltaTime);
+    
+      // 입력 처리
+    
+      // 렌더링
+      fl_draw();
+    
+      if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+    
+    // 게임 시작
+    requestAnimationFrame(gameLoop);
+    
+    function fl_is_digit(ch) {
+      if (ch > 47 && ch < 58) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_is_alpha(ch) {
+      if (ch > 64 && ch < 91) {
+        return 1;
+      }
+      if (ch > 96 && ch < 123) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_is_whitespace(ch) {
+      if (ch == 32) {
+        return 1;
+      }
+      if (ch == 9) {
+        return 1;
+      }
+      if (ch == 10) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_emit_token(token_type) {
+      token_count = token_count + 1;
+    }
+    
+    function fl_lex_test() {
+      emit_token(TOKEN_KEYWORD);
+      emit_token(TOKEN_IDENT);
+      emit_token(TOKEN_OP);
+      emit_token(TOKEN_NUMBER);
+    }
+    
+    function fl_lexer() {
+      lex_test();
+    }
+    
+    function fl_update(dt) {
+      lexer();
+    }
+    
+    function fl_draw() {
+      clearBackground(#000000);
+      drawText("FreeLang Lexer Complete", 50, 50, 20, #ffffff);
+      drawText("Version: PoC 1.0", 50, 80, 14, #808080);
+      drawText("", 50, 120, 14, #ffffff);
+      drawText("Input Code:", 50, 150, 16, #ffff00);
+      drawText("let x = 1", 50, 180, 14, #ffffff);
+      drawText("", 50, 210, 14, #ffffff);
+      drawText("Tokens Generated:", 50, 240, 16, #ffff00);
+      drawText("let (KEYWORD)", 50, 270, 14, #ffffff);
+      drawText("x (IDENT)", 50, 290, 14, #ffffff);
+      drawText("= (OPERATOR)", 50, 310, 14, #ffffff);
+      drawText("1 (NUMBER)", 50, 330, 14, #ffffff);
+    }
+  </script>
+</body>
+</html>

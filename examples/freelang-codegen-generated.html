@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreeLang Codegen</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #222;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      border: 2px solid #00ff00;
+      background: #000;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <script>
+    // Canvas 초기화
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWidth = 800;
+    const canvasHeight = 600;
+    
+    // 게임 상태
+    const keys = {};
+    let deltaTime = 0;
+    let lastTime = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+    let gameRunning = true;
+    
+    // 글로벌 변수
+    let TOKEN_KEYWORD = 1;
+    let TOKEN_IDENT = 2;
+    let TOKEN_NUMBER = 3;
+    let TOKEN_STRING = 4;
+    let TOKEN_OP = 5;
+    let TOKEN_LPAREN = 6;
+    let TOKEN_RPAREN = 7;
+    let TOKEN_LBRACE = 8;
+    let TOKEN_RBRACE = 9;
+    let input_pos = 0;
+    let token_count = 0;
+    let parse_pos = 0;
+    let output_lines = 0;
+    let target_c = 0;
+    let target_js = 1;
+    let compile_done = 0;
+    
+    // 키보드 입력
+    document.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+    });
+    document.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+    
+    // 마우스 입력
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+    
+    // Canvas 그리기 헬퍼 함수들
+    function clearBackground(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+    
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    
+    function drawCircle(x, y, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    function drawText(text, x, y, size, color) {
+      ctx.fillStyle = color;
+      ctx.font = size + 'px Arial';
+      ctx.fillText(String(text), x, y);
+    }
+    
+    function drawLine(x1, y1, x2, y2, color) {
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    
+    function isKeyDown(key) {
+      return keys[key.toLowerCase()] === true;
+    }
+    
+    function isKeyPressed(key) {
+      // Canvas에서는 keydown만 사용 가능
+      return isKeyDown(key);
+    }
+    
+    function closeWindow() {
+      gameRunning = false;
+    }
+    
+    // 게임 루프
+    function gameLoop(timestamp) {
+      // 델타 타임 계산
+      if (lastTime === 0) lastTime = timestamp;
+      deltaTime = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+    
+      // 업데이트
+      fl_update(deltaTime);
+    
+      // 입력 처리
+    
+      // 렌더링
+      fl_draw();
+    
+      if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+    
+    // 게임 시작
+    requestAnimationFrame(gameLoop);
+    
+    function fl_is_digit(ch) {
+      if (ch > 47 && ch < 58) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_is_alpha(ch) {
+      if (ch > 64 && ch < 91) {
+        return 1;
+      }
+      if (ch > 96 && ch < 123) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_is_whitespace(ch) {
+      if (ch == 32) {
+        return 1;
+      }
+      if (ch == 9) {
+        return 1;
+      }
+      if (ch == 10) {
+        return 1;
+      }
+      return 0;
+    }
+    
+    function fl_emit_token(token_type) {
+      token_count = token_count + 1;
+    }
+    
+    function fl_tokenize(source) {
+      emit_token(TOKEN_KEYWORD);
+      emit_token(TOKEN_IDENT);
+      emit_token(TOKEN_OP);
+      emit_token(TOKEN_NUMBER);
+      emit_token(TOKEN_OP);
+      emit_token(TOKEN_NUMBER);
+    }
+    
+    function fl_parse_expr() {
+      parse_pos = parse_pos + 1;
+    }
+    
+    function fl_parse_stmt() {
+      parse_pos = parse_pos + 1;
+    }
+    
+    function fl_parse(tokens) {
+      parse_pos = 0;
+      parse_stmt();
+      parse_expr();
+    }
+    
+    function fl_gen_expr_js() {
+      output_lines = output_lines + 1;
+    }
+    
+    function fl_gen_stmt_js() {
+      output_lines = output_lines + 1;
+    }
+    
+    function fl_gen_expr_c() {
+      output_lines = output_lines + 1;
+    }
+    
+    function fl_gen_stmt_c() {
+      output_lines = output_lines + 1;
+    }
+    
+    function fl_codegen(ast) {
+      output_lines = 0;
+      gen_stmt_js();
+      gen_expr_js();
+    }
+    
+    function fl_compile(source) {
+      let tokens = 0;
+      tokens = tokenize(source);
+      let ast = 0;
+      ast = parse(tokens);
+      let code = 0;
+      code = codegen(ast);
+      return code;
+    }
+    
+    function fl_update(dt) {
+      if (compile_done == 0) {
+        let source = 0;
+        tokenize(source);
+        parse(0);
+        codegen(0);
+        compile_done = 1;
+      }
+    }
+    
+    function fl_draw() {
+      clearBackground(#000000);
+      drawText("FreeLang Codegen (Bootstrap)", 50, 50, 20, #ffffff);
+      drawText("Stage: Codegen in FreeLang-G", 50, 100, 16, #ffff00);
+      drawText("Status: PoC (Proof of Concept)", 50, 150, 14, #ffffff);
+      drawText("", 50, 200, 14, #ffffff);
+      drawText("Input Code:", 50, 220, 16, #ffff00);
+      drawText("let x = 1 + 2", 50, 250, 14, #ffffff);
+      drawText("", 50, 290, 14, #ffffff);
+      drawText("Lexer Output:", 50, 310, 16, #ffff00);
+      drawText("Token count: 6", 50, 340, 14, #ffffff);
+      drawText("", 50, 380, 14, #ffffff);
+      drawText("Parser Output:", 50, 400, 16, #ffff00);
+      drawText("Parse position: 1", 50, 430, 14, #ffffff);
+      drawText("", 50, 470, 14, #ffffff);
+      drawText("Codegen Output:", 50, 490, 16, #ffff00);
+      drawText("Output lines: 2", 50, 520, 14, #ffffff);
+    }
+  </script>
+</body>
+</html>

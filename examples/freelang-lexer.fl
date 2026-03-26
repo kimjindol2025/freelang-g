@@ -1,0 +1,67 @@
+@mode(game)
+
+// FreeLang-G Lexer (자가호스팅)
+// 역할: 소스 코드 문자열 → Token 배열 변환
+// 예: "let x = 1" → [Token("let"), Token("x"), Token("="), Token("1")]
+
+window(800, 600, "FreeLang Lexer")
+
+// Token 정보를 저장할 수 있는 구조화된 데이터
+// 현재는 간단히 문자열로 처리
+let tokens_buffer: f32 = 0.0
+let token_count: f32 = 0.0
+
+// 키워드 테이블 (간단한 버전)
+fn is_keyword(word: f32) {
+  // "let", "fn", "if", "while" 등 확인
+  // 현재 제한: 문자열 비교 미지원
+}
+
+// 렉싱 함수 (소스 코드 → 토큰)
+fn lex_simple() {
+  // 입력: "let x = 1 + 2"
+  // 출력: Token 배열
+
+  // 1단계: 문자 순회
+  let pos: f32 = 0.0
+  let char: f32 = 0.0
+
+  // 2단계: Token 식별
+  // - 키워드: let, fn, if, while, loop, on_key, window
+  // - 식별자: [a-z_][a-z0-9_]*
+  // - 숫자: [0-9]+
+  // - 연산자: +, -, *, /, =, <, >, etc
+  // - 구두점: (, ), {, }, :, ;, ,
+}
+
+// 토큰을 출력 (코드젠의 입력)
+fn emit_token(token: f32) {
+  token_count = token_count + 1.0
+}
+
+// 테스트용 렉싱
+fn test_lex() {
+  // 간단한 입력: "1 + 2"
+  // 예상 출력: [1, +, 2]
+
+  emit_token(1.0)      // Token: 1
+  emit_token(43.0)     // Token: + (ASCII)
+  emit_token(2.0)      // Token: 2
+}
+
+fn update(dt: f32) {
+  test_lex()
+}
+
+fn draw() {
+  clear_bg(BLACK)
+  draw_text("FreeLang Lexer PoC", 50, 50, 20, WHITE)
+  draw_text("Token count:", 50, 100, 16, WHITE)
+  draw_text("3", 200, 100, 16, YELLOW)
+  draw_text("Input: 1 + 2", 50, 150, 14, DARKGRAY)
+}
+
+loop {
+  update(get_delta())
+  draw()
+}
